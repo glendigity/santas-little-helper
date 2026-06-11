@@ -1,5 +1,4 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "glendigity",
   "description": "Santa's Little Helper (SLH) — mission-based web app evaluation for Claude Code",
   "owner": {

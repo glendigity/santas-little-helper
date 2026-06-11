@@ -1,10 +1,6 @@
 ---
+name: ui-testing-methodology
 description: "App evaluation methodology for web applications. Explore apps as a target user, classify findings across 5 categories (Broken, Confusing, Inconsistent, Rough, Observation), and suggest Playwright regression tests."
-globs:
-  - "**/*.spec.ts"
-  - "**/*.test.ts"
-  - "**/.slh/**"
-  - "**/slh-reports/**"
 ---
 
 # App Evaluation Methodology
@@ -52,7 +48,7 @@ For every mission, record one execution mode:
 
 If any mission is `code-analysis-only` or `not-run`, the final report must say so clearly and must not claim full browser coverage.
 
-Before realistic clicking or database writes, get the user's opt-in and identify safe test accounts/records. Explicitly gate actions that could notify real users, including email, chat, invites, comments, approvals, and workflow notifications. Prefer Glen/self-owned test accounts where possible.
+Before realistic clicking or database writes, get the user's opt-in and identify safe test accounts/records. Explicitly gate actions that could notify real users, including email, chat, invites, comments, approvals, and workflow notifications. Prefer the user's own test accounts where possible.
 
 ## The Five Evaluation Layers
 

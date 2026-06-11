@@ -34,7 +34,7 @@ Named after the Simpsons' reject greyhound — chaotic, chews everything, digs u
 
 ```
 /plugin marketplace add glendigity/santas-little-helper
-/plugin install slh
+/plugin install slh@glendigity
 ```
 
 ## Commands
@@ -77,7 +77,8 @@ SLH uses `playwright-cli` because it supports named sessions, which lets mission
 - Give feedback after each report — the knowledge base reduces false positives over time
 - Commit `.slh/` to git — profiles, knowledge, and orientation are meant to be shared with your team
 - Add `slh-reports/` and `.playwright-cli/` to your `.gitignore` — those are generated output
-- To change where reports go, create `.slh/config.yml` with `reports_dir: ./your-path`
+- To change where reports go, create `.slh/config.yml` with `reports_dir: ./your-path` — make sure that path is gitignored, since saved credentials live there
+- To change the model mission agents run on, add `agent_model: sonnet` to `.slh/config.yml` (default is `haiku` — cheap and fast, but a bigger model gives sharper screenshot judgment)
 
 ## Acknowledgements
 

@@ -94,9 +94,9 @@ The format is `[url] [login-email] [password]`. Any missing values must be colle
 
 ### 1a. Load Config
 
-Check if `./.slh/config.yml` exists. If it does, read it and extract the `reports_dir` value. If the file doesn't exist or `reports_dir` is not set, default to `./slh-reports`.
+Check if `./.slh/config.yml` exists. If it does, read it and extract the `reports_dir` and `agent_model` values. If the file doesn't exist or `reports_dir` is not set, default to `./slh-reports`. If `agent_model` is not set, default to `haiku`.
 
-Store this as the **reports directory** — use it for all output paths in subsequent phases.
+Store the **reports directory** (used for all output paths in subsequent phases) and the **agent model** (used when spawning mission agents in Phase 4).
 
 ### 1b. Load App Profile (Required)
 
@@ -146,7 +146,7 @@ Check if saved credentials exist at `{reports_dir}/credentials.json`. If found, 
 Use `AskUserQuestion` to collect any missing inputs in a single call:
 
 1. **App URL** — if not provided as argument or pre-filled from credentials/profile
-2. **Credentials** — login email and password if not provided. Ask: "What email address should I use to log in for the {persona name} user?" Offer "No login required." Tell the user: "Credentials saved to `{reports_dir}/credentials.json` (gitignored)."
+2. **Credentials** — login email and password if not provided. Ask: "What email address should I use to log in for the {persona name} user?" Offer "No login required." Tell the user: "Credentials saved to `{reports_dir}/credentials.json` (gitignored, owner-readable only)."
 3. **Viewport sizes** — **only ask if test depth is "Missions + viewports" or "Full evaluation"**. For "Missions only", default to Desktop (1440x900) and skip this question. multiSelect:
    - Mobile (375x812) — iPhone standard
    - Tablet (768x1024) — iPad portrait
@@ -160,7 +160,7 @@ Before browser work, ask whether this run should be **read-only** or may use **r
 
 Default to read-only plus reversible UI exploration. The agent may navigate, search, filter, open menus, and fill forms for inspection, but must stop before submit/save/send/invite/comment/delete actions unless the user opts in.
 
-If writes are allowed, ask which test accounts, users, organizations, projects, or records may be used. Explicitly gate anything that could notify real users, including email, chat, invites, comments, approvals, and workflow notifications. Prefer Glen/self-owned test accounts where possible.
+If writes are allowed, ask which test accounts, users, organizations, projects, or records may be used. Explicitly gate anything that could notify real users, including email, chat, invites, comments, approvals, and workflow notifications. Prefer the user's own test accounts where possible.
 
 Store the selected side-effect policy and pass it to every mission agent.
 
@@ -181,11 +181,21 @@ Use the Glob tool with pattern `.slh/knowledge/{hostname}.md` (substituting the 
 
 ### 1j. Create All Directories and Files Upfront
 
-Do ALL file creation in a **single Bash command** so the user only approves once. This lets the test run autonomously from here on:
+Do ALL directory creation in a **single Bash command** so the user only approves once. This lets the test run autonomously from here on:
 
 ```bash
-mkdir -p {run-directory}/screenshots .slh/orientation .slh/knowledge && echo '{"url":"{url}","username":"{login-email}","password":"{password}"}' > {reports_dir}/credentials.json
+mkdir -p {run-directory}/screenshots .slh/orientation .slh/knowledge && touch {reports_dir}/credentials.json && chmod 600 {reports_dir}/credentials.json && (git check-ignore -q {reports_dir} && echo IGNORED || echo NOT_IGNORED)
 ```
+
+(Omit the `touch`/`chmod` parts if "No login required" was selected — don't create an empty credentials file.)
+
+**Saving credentials**: If login is required and the check above printed `IGNORED`, write the credentials with the **Write tool** (never `echo` — passwords containing quotes break shell/JSON quoting) to `{reports_dir}/credentials.json`:
+
+```json
+{"url": "{url}", "username": "{login-email}", "password": "{password}"}
+```
+
+If the check printed `NOT_IGNORED`, the reports directory is not gitignored — warn the user that saved credentials could be committed, and skip persisting them (the run still works; the user will just be asked again next time).
 
 Then immediately write the orientation file (Phase 3) and the app knowledge reference — get all the Write approvals done before starting browser work.
 
@@ -220,21 +230,23 @@ Check if an existing orientation file exists at `.slh/orientation/{hostname}--{p
 1. Read the existing orientation file
 2. Open a temporary browser session: `playwright-cli -s=orient open {url}`
 3. `playwright-cli -s=orient state-load {absolute-run-directory}/auth.json` (skip if no login)
-4. `playwright-cli -s=orient snapshot` — read the current page structure
-5. Compare the current nav structure against what's in the file — any new sections? Anything removed? Labels changed?
-6. `playwright-cli -s=orient close`
-7. If changes were found, update `.slh/orientation/{hostname}--{persona-slug}.md` with the current structure
-8. Tell the user what changed (or "Navigation structure unchanged since last run")
+4. `playwright-cli -s=orient goto {url}` — reload so the auth state applies (skip if no login)
+5. `playwright-cli -s=orient snapshot` — read the current page structure
+6. Compare the current nav structure against what's in the file — any new sections? Anything removed? Labels changed?
+7. `playwright-cli -s=orient close`
+8. If changes were found, update `.slh/orientation/{hostname}--{persona-slug}.md` with the current structure
+9. Tell the user what changed (or "Navigation structure unchanged since last run")
 
 ### If no orientation exists — full discovery
 
 1. Open a temporary browser session: `playwright-cli -s=orient open {url}`
 2. `playwright-cli -s=orient state-load {absolute-run-directory}/auth.json` (skip if no login)
-3. `playwright-cli -s=orient snapshot` — read the page structure
-4. Identify the navigation structure — sidebar links, header menus, tabs, breadcrumbs
-5. Build an ordered list of discoverable pages/routes with their labels
-6. `playwright-cli -s=orient close`
-7. Write the orientation file to `.slh/orientation/{hostname}--{persona-slug}.md`
+3. `playwright-cli -s=orient goto {url}` — reload so the auth state applies (skip if no login)
+4. `playwright-cli -s=orient snapshot` — read the page structure
+5. Identify the navigation structure — sidebar links, header menus, tabs, breadcrumbs
+6. Build an ordered list of discoverable pages/routes with their labels
+7. `playwright-cli -s=orient close`
+8. Write the orientation file to `.slh/orientation/{hostname}--{persona-slug}.md`
 
 ### Orientation file format
 
@@ -260,7 +272,11 @@ Do not spawn browser-dependent missions into agents that cannot access browser a
 
 ### Spawning Mission Agents
 
-Use the Task tool with `subagent_type: "general-purpose"`, `run_in_background: true`, `mode: "bypassPermissions"`, and `model: "haiku"` only when `playwright-cli` access is available to those subagents.
+Use the Task tool with `subagent_type: "general-purpose"`, `run_in_background: true`, and `model: "{agent model from config, default haiku}"` only when `playwright-cli` access is available to those subagents.
+
+Set the permission mode based on the side-effect policy from Phase 1g:
+- **Read-only policy**: use `mode: "bypassPermissions"` — the agents only navigate and inspect, so running without prompts is safe and keeps the run autonomous.
+- **Writes allowed**: use the default permission mode so write actions surface permission prompts. The side-effect policy in the prompt is guidance, not enforcement — don't combine approved writes with `bypassPermissions`.
 
 **Spawn all missions in a single message** — include multiple Task tool calls in one response so they launch in parallel.
 
@@ -278,6 +294,8 @@ Provide a detailed prompt that includes everything the agent needs. **Adapt the 
 - **Missions only**: Omit step 5 (Viewport Sweep) and the style fingerprint collection from step 5.7 entirely. Remove the Style Fingerprints section from the results format. Set "Selected viewports" to "Desktop (1440x900) only" in the Context section.
 - **Missions + viewports**: Include step 5 (Viewport Sweep) but omit step 5.7 (style fingerprint collection). Remove the Style Fingerprints section from the results format.
 - **Full evaluation**: Include the entire prompt as written below.
+
+Also: include step 1 (Orient) **only in the prompt for the first selected mission** (the lowest mission number in this run — not necessarily mission 1). Omit step 1 from every other mission's prompt.
 
 ```
 You are a mission agent evaluating a web app. You are testing as a specific persona and your job is to attempt ONE mission, find issues, and write structured results.
@@ -324,12 +342,12 @@ When done with ALL work, close your session:
 
 ## What To Do
 
-### 1. Orient (mission 1 only)
-If you are mission 1, start with a brief first-impressions paragraph through the persona's lens before navigating:
+### 1. Orient (first selected mission only — leader: omit this step for all other missions)
+If this step is in your prompt, start with a brief first-impressions paragraph through the persona's lens before navigating:
 - "As a {persona}, my first reaction to this app is..."
 - Is the purpose clear? Does the navigation use terms I'd understand?
 - Where do I think I should go for my mission?
-Write this in the Walkthrough section of your results. Later missions can skip this.
+Write this in the Walkthrough section of your results.
 
 ### 2. Navigate With Purpose
 Think like the persona: "I want to {mission goal}. Where would I look?"
@@ -389,16 +407,17 @@ Touch targets:
 }
 
 6. Test interactive elements on Desktop only (buttons respond, dropdowns visible)
-7. Collect style fingerprint on Desktop only (once per page) [INCLUDE FOR: Full evaluation only — OMIT FOR: Missions only, Missions + viewports]:
+7. Collect style fingerprint on Desktop only (once per page) [INCLUDE FOR: Full evaluation only — OMIT FOR: Missions only, Missions + viewports]. This snippet is kept in sync with the consistency-checks skill reference, which is the canonical version:
 
 () => {
   const getStyles = (el) => {
     const s = getComputedStyle(el);
-    return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, padding: s.padding };
+    return { fontSize: s.fontSize, fontWeight: s.fontWeight, fontFamily: s.fontFamily, color: s.color, backgroundColor: s.backgroundColor, borderRadius: s.borderRadius, padding: s.padding, lineHeight: s.lineHeight, gap: s.gap };
   };
   const sample = (selector, limit = 3) =>
     [...document.querySelectorAll(selector)].slice(0, limit).map(el => ({
       text: el.textContent?.trim().substring(0, 40),
+      tag: el.tagName,
       styles: getStyles(el),
       rect: { w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) },
     }));
@@ -408,7 +427,7 @@ Touch targets:
     links: sample('a:not([role="button"])'),
     inputs: sample('input, textarea, select'),
     cards: sample('[class*="card"], [class*="Card"]'),
-    badges: sample('[class*="badge"], [class*="Badge"]'),
+    badges: sample('[class*="badge"], [class*="Badge"], [class*="tag"], [class*="Tag"]'),
     iconButtons: sample('button:has(svg):not(:has(span))'),
   };
 }

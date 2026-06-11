@@ -1,6 +1,6 @@
 {
   "name": "slh",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Mission-based web app evaluation. Explores apps as a target user and produces QA reports with classified findings.",
   "author": {
     "name": "Glen Maisey"

@@ -4,7 +4,7 @@ After testing all pages individually, compare common UI elements across pages to
 
 ## What to Collect
 
-Run this JavaScript snippet on each page (at desktop viewport) to capture a style fingerprint of common elements:
+Run this JavaScript snippet on each page (at desktop viewport) to capture a style fingerprint of common elements. This is the canonical version — the copy embedded in the `/slh-test` mission agent prompt must stay in sync with it:
 
 ```javascript
 () => {
@@ -78,12 +78,12 @@ After all pages are tested, compare the collected fingerprints. Flag inconsisten
 
 ## How to Report
 
-Inconsistencies go in the issues report as a dedicated section after individual issues. Each inconsistency should include:
+Inconsistencies go in the report as a dedicated Cross-Page Consistency section after the individual findings. Each inconsistency should include:
 
 - **What varies**: e.g., "Primary button border-radius"
 - **Where**: which pages show which variant
 - **Evidence**: the specific values (e.g., "4px on /dashboard, 8px on /settings")
-- **Severity**: usually MINOR unless it creates confusion about interactive elements (then MODERATE)
+- **Severity**: usually Low unless it creates confusion about interactive elements (then Medium)
 
 Don't flag:
 - Intentional differences noted in the app knowledge file

@@ -75,7 +75,7 @@ Present the user with the available reports using `AskUserQuestion`:
 2. **App URL** — pre-fill from saved credentials or the report header if available, but let the user override.
 3. **Credentials** — pre-fill from saved credentials if available. Otherwise ask: "What email address should I use to log in for this retest user?" and collect the password. Offer "No login required." If collecting new credentials, tell the user: "Credentials saved to `{reports_dir}/credentials.json` (gitignored)."
 
-If new credentials were provided, update `{reports_dir}/credentials.json`.
+If new credentials were provided, update `{reports_dir}/credentials.json` using the Write tool (never `echo` — passwords containing quotes break shell/JSON quoting), then `chmod 600` it. Only persist credentials if the reports directory is gitignored (`git check-ignore -q {reports_dir}`) — otherwise warn the user and skip saving.
 
 ### 1c. Parse the Report
 
@@ -114,13 +114,21 @@ Before reproducing findings, establish the interaction policy for this retest:
 1. Ask whether the user wants **read-only retesting** or **realistic interaction with writes**.
 2. If writes are allowed, ask which test accounts, users, organizations, projects, or records may be used.
 3. Explicitly gate actions that could affect or notify real people. Do not send emails, chat messages, invites, comments, workflow notifications, approvals, purchases, payments, or destructive changes unless the user explicitly approves that exact class of action for this run.
-4. Prefer Glen/self-owned test accounts and records when available.
+4. Prefer the user's own test accounts and records when available.
 
 ## Phase 2: Login
 
 Skip if "No login required" was selected.
 
-Follow the same login steps as `/slh-test`.
+Retesting runs in a single browser session — no parallel agents — so log in directly and keep the session open (do NOT follow `/slh-test`'s login steps, which save auth state and close the browser):
+
+1. Open the app URL: `playwright-cli open {url}`
+2. Take a snapshot to find form fields: `playwright-cli snapshot`
+3. Fill credentials into the login email and password fields
+4. Submit the form and wait for the page to load
+5. Screenshot the result: `playwright-cli screenshot {absolute-run-directory}/screenshots/00-login-success.png`
+
+**Do not close the session** — Phase 3 reuses it. If login fails, report the failure and ask the user for guidance.
 
 ## Phase 3: Re-test Each Finding
 
