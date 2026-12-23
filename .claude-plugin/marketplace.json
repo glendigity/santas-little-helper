@@ -1,13 +1,13 @@
 {
   "name": "glendigity",
-  "description": "Santa's Little Helper (SLH) — mission-based web app evaluation for Claude Code",
+  "description": "Santa's Little Helper (SLH): tries your web app as a real user",
   "owner": {
     "name": "Glen Maisey"
   },
   "plugins": [
     {
       "name": "slh",
-      "description": "Evaluates web apps as a target user, runs mission-based testing across viewports, and produces narrative QA reports with classified findings.",
+      "description": "Tries your web app as one of its real users, checks every problem it finds, and keeps one list of what's left to fix.",
       "category": "testing",
       "source": {
         "source": "url",

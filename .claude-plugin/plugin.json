@@ -1,11 +1,11 @@
 {
   "name": "slh",
-  "version": "2.0.1",
-  "description": "Mission-based web app evaluation. Explores apps as a target user and produces QA reports with classified findings.",
+  "version": "3.0.0",
+  "description": "Tries your web app as one of its real users, checks every problem it finds, and keeps one list of what's left to fix.",
   "author": {
     "name": "Glen Maisey"
   },
   "repository": "https://github.com/glendigity/santas-little-helper",
   "license": "MIT",
-  "keywords": ["testing", "qa", "ui", "ux", "visual", "responsive", "evaluation", "usability", "playwright", "screenshots", "regression", "missions"]
+  "keywords": ["testing", "qa", "ux", "usability", "evaluation", "playwright", "missions"]
 }

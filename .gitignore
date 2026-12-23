@@ -1,10 +1,12 @@
 # Generated test output (per-project, gitignored)
 slh-reports/
+.playwright-cli/
 
-# Note: .slh/ is NOT gitignored — it contains profiles, knowledge,
-# and orientation that should be committed and shared with the team.
+# Note: .slh/ is NOT gitignored. It holds profiles, knowledge and findings,
+# which are worth committing and sharing with the team.
 
 # OS
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+evals/results/

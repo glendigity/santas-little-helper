@@ -2,87 +2,78 @@
 
 > *"He's a good boy. Your code isn't."*
 
-A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin that evaluates web apps by exploring them as a real user. Define personas and missions, then SLH navigates your app, finds what's broken/confusing/rough, and writes a narrative QA report with suggested Playwright regression tests.
+A [Claude Code](https://code.claude.com/docs) plugin that tries your web app as one of its real users. You describe the people who use it and what they come to do. SLH goes and does those things in a browser, checks every problem it runs into, and tells you what got in the way.
 
-> **Fair warning**: This was 100% vibe-coded with Claude Opus 4.6. It works, it's useful, but it's early and rough around the edges. Issues, PRs, and feedback very welcome.
+Named after the Simpsons' reject greyhound: chaotic, chews everything, digs up things buried in the yard, but he's trying to help.
 
-Named after the Simpsons' reject greyhound — chaotic, chews everything, digs up things buried in the yard... but he's trying to help.
+## Install
 
-## What It Does
+You need [Claude Code](https://code.claude.com/docs) and the [Playwright CLI](https://github.com/microsoft/playwright-cli):
 
-1. Logs into your app via Playwright CLI
-2. Navigates as a chosen persona (e.g., "mid-level manager who uses Jira")
-3. Attempts each mission, noting where things break, confuse, or feel rough
-4. Tests across viewports (mobile, tablet, desktop) with automated checks
-5. Produces a report with findings classified by category/severity and suggested Playwright tests
+```bash
+npm install -g @playwright/cli@latest
+```
 
-## Prerequisites
-
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) CLI
-- [Playwright CLI](https://github.com/microsoft/playwright-cli) — SLH will prompt you to install if missing:
-  ```bash
-  # Install the CLI
-  npm install -g @playwright/cli@latest
-
-  # Install the agent skills
-  playwright-cli install --skills
-  ```
-
-  If you are using Playwright directly outside SLH, install browser binaries with `npx playwright install`.
-
-## Installation
+Then, in Claude Code:
 
 ```
 /plugin marketplace add glendigity/santas-little-helper
 /plugin install slh@glendigity
 ```
 
-## Commands
+## Use
 
-| Command | Description |
-|---------|-------------|
-| `/slh-profile [url]` | Define user personas and their mission lists |
-| `/slh-test [url] [login-email] [password]` | Run a full evaluation session |
-| `/slh-retest [url] [login-email] [password]` | Re-test previous findings to verify fixes |
+Just ask:
 
-## Finding Categories
+| Say | What happens |
+|---|---|
+| "Run SLH as Priya" | Priya's missions are tried in a browser, and you get a short answer and a full report |
+| "Use SLH to explore as a new user and tell me what this app is to them" | The same, for someone who isn't in your list |
+| "What's left from SLH?" | The problems still open, worst first |
+| "Recheck the SLH findings" | Each one is tried again, and the fixed ones are marked fixed |
+| "That one's intended" | It comes off the list, and testers are told not to report it again |
+| "Add a new SLH person: a student who..." | A new person and their missions |
 
-| Category | Question |
-|----------|----------|
-| **Broken** | Does it work? |
-| **Confusing** | Can I figure it out? |
-| **Inconsistent** | Does it match itself? |
-| **Rough** | Does it look/feel right? |
-| **Observation** | Not sure — needs human judgment |
+The first time you use it on an app, SLH drafts the people and missions for you to correct.
 
-Each finding gets a severity: **High** (blocks a task), **Medium** (significant friction), or **Low** (noticeable but doesn't impede).
+## How it works
 
-## Why Not Just Write Playwright Tests?
+1. **Testers** each take a few missions and act as that person, in their own browser with their own sign-in. They see only what the person would see: no code, no hints.
+2. **A checker**, who is never the one who reported it, tries to make each problem happen again. What can't be reproduced doesn't reach you as a problem.
+3. **You** get the answer first: could they do it, and what got in the way? Problems are Broken, Confusing, Inconsistent or Rough, and High, Medium or Low.
 
-You should — SLH suggests Playwright tests for every finding it discovers. But:
+A good mission is something the person wants ("Decide what we're eating on Wednesday"), not a page to visit ("Open the planner").
 
-- **Playwright tests** verify things you already know should work. They catch regressions.
-- **SLH** finds things you didn't know to test for — confusing navigation, inconsistent data, labels that don't make sense to non-developers.
+SLH doesn't replace automated tests. Those check what you already know should work. SLH finds what you didn't know to test for, and because missions describe goals, they survive a redesign.
 
-SLH is also for when you're building fast. The UI changes constantly but your missions stay the same. Playwright tests break when you move a button. SLH just tries to accomplish the goal and tells you what got in the way.
+## What it keeps in your project
 
-## Why Not Claude in Chrome?
+| Where | What |
+|---|---|
+| `.slh/profiles/<app>.md` | The people, their missions, how to run and sign in to the app |
+| `.slh/knowledge/<app>.md` | What is intended, and what testers get wrong |
+| `.slh/findings/<app>.md` | The running list of open and fixed problems |
+| `slh-reports/` | A report and screenshots for each run |
 
-SLH uses `playwright-cli` because it supports named sessions, which lets mission agents run in parallel with independent browser windows. If Claude in Chrome turns out to be better for this, happy to move to it.
+The `.slh/` folder is worth committing. Screenshots show whatever was on the screen, so SLH keeps a new `slh-reports/` folder out of Git. Delete the `.gitignore` inside it if you want to commit reports. Passwords are never saved. If an app can only be opened with a password, you sign in once yourself and the signed-in browser state is kept in `~/.slh/`, outside the project.
 
-## Tips
+## Moving from version 2
 
-- Start with `/slh-profile` — good missions are concrete goals ("Find out who reports to you"), not page names ("View the org chart")
-- Run `/slh-test` with a subset of missions first to calibrate
-- Give feedback after each report — the knowledge base reduces false positives over time
-- Commit `.slh/` to git — profiles, knowledge, and orientation are meant to be shared with your team
-- Add `slh-reports/` and `.playwright-cli/` to your `.gitignore` — those are generated output
-- To change where reports go, create `.slh/config.yml` with `reports_dir: ./your-path` — make sure that path is gitignored, since saved credentials live there
-- To change the model mission agents run on, add `agent_model: sonnet` to `.slh/config.yml` (default is `haiku` — cheap and fast, but a bigger model gives sharper screenshot judgment)
+Your people, missions and notes carry over. SLH renames the files after your app and asks for anything missing, such as how to sign in.
 
-## Acknowledgements
+- Instead of `/slh-retest`, ask to "recheck the SLH findings".
+- **Delete `credentials.json` and any `auth*.json` files in `slh-reports/`**, or in the `reports_dir` you set in `.slh/config.yml`. Version 2 could save a password or a signed-in session there.
+- `.slh/orientation/` and `.slh/config.yml` are no longer used.
 
-Inspired by Robbie Baskin's idea for using Claude to take on user missions as a QA tester.
+## Working on SLH
+
+`practice/` holds a small app with six planted problems and several things that only look like problems. Start it with `node practice/app/server.mjs`, copy `practice/project` somewhere else, and run SLH there as Priya and as Sam. `practice/ANSWERS.md` is the answer key, so don't let a tester see it.
+
+`claude plugin eval . --ablation none` checks that everyday requests start the right skill.
+
+## Thanks
+
+Inspired by Robbie Baskin's idea of using Claude to take on user missions as a QA tester.
 
 ## License
 
